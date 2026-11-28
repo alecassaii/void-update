@@ -1,21 +1,21 @@
 # Void Update
-Since [arch-update](https://github.com/Antiz96/arch-update) i wanted a similar way to update my void install, now i can with `void-update`.
+Similar utility as [arch-update](https://github.com/Antiz96/arch-update) but for XBPS.
 
 
 
 
 ## What it is
-This is a fast and reliable way to update all your xbps packages. With a single utility you can:
+This is a fast and reliable way to update all your XBPS packages. With a single utility you can:
 - Update system
 - Remove old and orphan packages
-- Remove old kernel
-- Reboot recommendation if the kernel updated
+- Remove old kernels
+- Reboot if a kernel updated
 
 
 
 
 ## Security
-If `xbps` needs an update first `void-update` upgrades the package manager, and then updates the rest.
+If `xbps` needs an update, first `void-update` upgrades the package manager, and then updates all the packages.
 
 
 
