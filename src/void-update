@@ -1,0 +1,147 @@
+#!/bin/sh
+
+CHECK=0
+
+for arg in "$@"; do
+    case "$arg" in
+        -c|--check)
+            CHECK=1
+            ;;
+        -h|--help)
+            echo "Usage: void-update [OPTIONS]"
+            echo "  -c, --check    Only checks available updates without installing"
+            echo "  -h, --help     Shows this message"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            exit 1
+            ;;
+    esac
+done
+
+CYAN='\033[1;36m'
+GREEN='\033[1;32m'
+YELLOW='\033[1;33m'
+RED='\033[1;31m'
+RESET='\033[0m'
+
+# 1. Controllo aggiornamenti XBPS
+printf "${CYAN}==> Repository sync...${RESET}\n"
+updates=$(xbps-install -Mun)
+xbps_status=$?
+
+if [ "$xbps_status" -ne 0 ]; then
+    printf "${RED}Error during repository check.${RESET}\n" >&2
+    exit 1
+fi
+
+if [ -z "$updates" ]; then
+    printf "${GREEN}No updates available.${RESET}\n"
+else
+    count=$(printf '%s\n' "$updates" | wc -l | tr -d ' ')
+    printf "${YELLOW}Packages to update (%s):${RESET}\n" "$count"
+    printf '%s\n' "$updates" | sed 's/^/  /'
+
+    if [ "$CHECK" -eq 1 ]; then
+        exit 0
+    fi
+
+    echo ""
+    printf "Proceed with system upgrade? [Y/n] "
+    read -r ans
+    case "$ans" in
+        ""|[yY]*)
+            # Aggiorna prima xbps stesso se presente nella lista
+            if printf '%s\n' "$updates" | grep -q '^xbps-'; then
+                printf "${CYAN}--> XBPS prioritary update...${RESET}\n"
+                sudo xbps-install -u xbps || exit 1
+            fi
+
+            printf "${CYAN}--> Full system upgrade...${RESET}\n"
+            sudo xbps-install -Su || exit 1
+            ;;
+    esac
+fi
+
+if [ "$CHECK" -eq 1 ]; then
+    exit 0
+fi
+
+# 2. Messaggi e news dei pacchetti aggiornati (xtools: xnews)
+if command -v xnews >/dev/null 2>&1; then
+    echo ""
+    printf "${CYAN}==> Recent news...${RESET}\n"
+    xnews | head -n 20
+fi
+
+# 3. Aggiornamento e pulizia Flatpak (se installato)
+if command -v flatpak >/dev/null 2>&1; then
+    echo ""
+    printf "${CYAN}==> Flatpak update...${RESET}\n"
+    flatpak update -y
+    unused_fp=$(flatpak uninstall --unused --assumeyes 2>/dev/null)
+    if [ -n "$unused_fp" ]; then
+        printf "${GREEN}Unused Flatpak packages removed.${RESET}\n"
+    fi
+fi
+
+# 4. File di configurazione .new-* (xtools: xdiff)
+if command -v xdiff >/dev/null 2>&1; then
+    new_files=$(xdiff -l 2>/dev/null)
+    if [ -n "$new_files" ]; then
+        echo ""
+        printf "${YELLOW}==> Found configuration file .new to review:${RESET}\n"
+        printf '%s\n' "$new_files" | sed 's/^/  /'
+        printf "Launch xdiff to compare/merge them now? [Y/n] "
+        read -r diff_ans
+        case "$diff_ans" in
+            ""|[yY]*)
+                sudo xdiff
+                ;;
+        esac
+    fi
+fi
+
+# 5. Pulizia orfani e cache pacchetti
+echo ""
+printf "${CYAN}==> Cleaning orphan packages and old cache...${RESET}\n"
+sudo xbps-remove -Oo
+
+# 6. Pulizia vecchi kernel (vkpurge)
+if command -v vkpurge >/dev/null 2>&1; then
+    old_kernels=$(vkpurge list)
+    if [ -n "$old_kernels" ]; then
+        echo ""
+        printf "${YELLOW}==> Old kernel found:${RESET}\n"
+        printf '%s\n' "$old_kernels" | sed 's/^/  /'
+        printf "Remove old kernel with vkpurge? [y/N] "
+        read -r kern_ans
+        case "$kern_ans" in
+            [yY]*)
+                sudo vkpurge rm all
+                ;;
+        esac
+    fi
+fi
+
+# 7. Controllo processi con librerie obsolete (xtools: xcheckrestart)
+if command -v xcheckrestart >/dev/null 2>&1; then
+    stale_procs=$(xcheckrestart 2>/dev/null)
+    if [ -n "$stale_procs" ]; then
+        echo ""
+        printf "${YELLOW}==> Processes to restart:${RESET}\n"
+        printf '%s\n' "$stale_procs" | sed 's/^/  /'
+    fi
+fi
+
+# 8. Verifica necessità di riavvio per nuovo kernel
+running_kernel=$(uname -r)
+latest_kernel=$(ls -1 /lib/modules 2>/dev/null | sort -V | tail -n 1)
+if [ -n "$latest_kernel" ] && [ "$running_kernel" != "$latest_kernel" ]; then
+    echo ""
+    printf "${RED}==> WARNING: running kernel (%s) is not the latest (%s). Reboot is recommended.${RESET}\n" "$running_kernel" "$latest_kernel"
+else
+    echo ""
+    printf "${GREEN}==> Updates complete!${RESET}\n"
+fi
