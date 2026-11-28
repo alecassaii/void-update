@@ -26,7 +26,11 @@ To install it, simply go in the project root and paste this commands:
 make
 sudo make install
 ```
-The app should be inside `/usr/bin/` or `/usr/local/bin/`
+The app should be inside `/usr/bin/` or `/usr/local/bin/`.
+To uninstall use this command:
+```bash
+sudo make uninstall
+```
 
 Or you can choose not to install it and only use it as a fish shell function, just:
 1. copy the file in the `fish/` directory
