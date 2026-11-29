@@ -27,7 +27,7 @@ RED='\033[1;31m'
 RESET='\033[0m'
 
 # 1. Controllo aggiornamenti XBPS
-printf "${CYAN}==> Repository sync...${RESET}\n"
+printf "${CYAN}==> Looking for updates...${RESET}\n"
 updates=$(xbps-install -Mun)
 xbps_status=$?
 
@@ -40,7 +40,7 @@ if [ -z "$updates" ]; then
     printf "${GREEN}No updates available.${RESET}\n"
 else
     count=$(printf '%s\n' "$updates" | wc -l | tr -d ' ')
-    printf "${YELLOW}Packages to update (%s):${RESET}\n" "$count"
+    printf "${YELLOW}Packages (%s):${RESET}\n" "$count"
     printf '%s\n' "$updates" | sed 's/^/  /'
 
     if [ "$CHECK" -eq 1 ]; then
