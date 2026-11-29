@@ -54,11 +54,11 @@ function void-update --description "Update utility for XBPS"
     end
 
     # 2. Messaggi e news dei pacchetti aggiornati (xtools: xnews)
-    if type -q xnews
-        echo ""
-        echo "$cyan==> Recent news...$reset"
-        xnews | head -n 20
-    end
+    #if type -q xnews
+    #    echo ""
+    #    echo "$cyan==> Recent news...$reset"
+    #    xnews | head -n 20
+    #end
 
     # 3. Aggiornamento e pulizia Flatpak (se installato)
     if type -q flatpak

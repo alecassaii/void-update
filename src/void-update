@@ -69,11 +69,11 @@ if [ "$CHECK" -eq 1 ]; then
 fi
 
 # 2. Messaggi e news dei pacchetti aggiornati (xtools: xnews)
-if command -v xnews >/dev/null 2>&1; then
-    echo ""
-    printf "${CYAN}==> Recent news...${RESET}\n"
-    xnews | head -n 20
-fi
+#if command -v xnews >/dev/null 2>&1; then
+#    echo ""
+#    printf "${CYAN}==> Recent news...${RESET}\n"
+#    xnews | head -n 20
+#fi
 
 # 3. Aggiornamento e pulizia Flatpak (se installato)
 if command -v flatpak >/dev/null 2>&1; then
