@@ -26,7 +26,7 @@ To install it, simply go in the project root and paste this commands:
 make
 sudo make install
 ```
-The app should be inside `/usr/bin/` or `/usr/local/bin/`.
+The app should be inside `/usr/local/bin/`.
 To uninstall use this command:
 ```bash
 sudo make uninstall
